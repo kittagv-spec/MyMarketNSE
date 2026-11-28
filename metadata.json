@@ -1,0 +1,8 @@
+{
+  "name": "MyMarketScene",
+  "description": "NSE India live market trends, interactive candlestick & technical analysis charts, portfolio tracker, price/indicator alerts, and on-device quantitative NSE trend intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

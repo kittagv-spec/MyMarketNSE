@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidWatchlistItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 64 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAlertCondition(cond) {
+      return cond in ['PRICE_ABOVE', 'PRICE_BELOW', 'PCT_CHANGE_UP', 'PCT_CHANGE_DOWN', 'RSI_OVERBOUGHT', 'RSI_OVERSOLD'];
+    }
+
+    function isValidAlertStatus(status) {
+      return status in ['ACTIVE', 'TRIGGERED', 'PAUSED'];
+    }
+
+    function isValidStockAlert(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.conditionType is string && isValidAlertCondition(data.conditionType) &&
+             data.targetValue is number && data.targetValue >= 0 && data.targetValue <= 10000000 &&
+             data.status is string && isValidAlertStatus(data.status) &&
+             (!('triggeredPrice' in data) || (data.triggeredPrice is number && data.triggeredPrice >= 0 && data.triggeredPrice <= 10000000)) &&
+             (!('triggeredAt' in data) || (data.triggeredAt is timestamp && data.triggeredAt <= request.time)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPortfolioHolding(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 64 &&
+             data.quantity is number && data.quantity > 0 && data.quantity <= 100000000 &&
+             data.avgBuyPrice is number && data.avgBuyPrice >= 0 && data.avgBuyPrice <= 10000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/watchlist/{symbolId} {
+      allow get: if isOwner(userId) && isValidId(symbolId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(symbolId) &&
+                       incoming().keys().hasAll(['userId', 'symbol', 'displayName', 'sector', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'symbol', 'displayName', 'sector', 'notes', 'createdAt', 'updatedAt']) &&
+                       isValidWatchlistItem(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(symbolId) &&
+                       isValidWatchlistItem(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().symbol == existing().symbol &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(symbolId);
+    }
+
+    match /users/{userId}/alerts/{alertId} {
+      allow get: if isOwner(userId) && isValidId(alertId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(alertId) &&
+                       incoming().keys().hasAll(['userId', 'symbol', 'displayName', 'conditionType', 'targetValue', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'symbol', 'displayName', 'conditionType', 'targetValue', 'status', 'triggeredPrice', 'triggeredAt', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidStockAlert(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(alertId) &&
+                       isValidStockAlert(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().symbol == existing().symbol &&
+                       incoming().createdAt == existing().createdAt && (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['conditionType', 'targetValue', 'status', 'note', 'updatedAt']) ||
+                         (incoming().status == 'TRIGGERED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'triggeredPrice', 'triggeredAt', 'updatedAt']))
+                       );
+      allow delete: if isOwner(userId) && isValidId(alertId);
+    }
+
+    match /users/{userId}/holdings/{symbolId} {
+      allow get: if isOwner(userId) && isValidId(symbolId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(symbolId) &&
+                       incoming().keys().hasAll(['userId', 'symbol', 'displayName', 'sector', 'quantity', 'avgBuyPrice', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'symbol', 'displayName', 'sector', 'quantity', 'avgBuyPrice', 'createdAt', 'updatedAt']) &&
+                       isValidPortfolioHolding(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(symbolId) &&
+                       isValidPortfolioHolding(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().symbol == existing().symbol &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'sector', 'quantity', 'avgBuyPrice', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(symbolId);
+    }
+  }
+}

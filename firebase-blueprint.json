@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "User's tracked NSE equity or index symbol with personal notes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Yahoo/NSE ticker symbol (e.g. RELIANCE.NS)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Human-readable company or index name."
+        },
+        "sector": {
+          "type": "string",
+          "description": "NSE sector classification."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional user notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "symbol", "displayName", "sector", "createdAt", "updatedAt"]
+    },
+    "StockAlert": {
+      "title": "StockAlert",
+      "description": "User-configured NSE price or technical indicator alert.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Yahoo/NSE ticker symbol."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Human-readable company or index name."
+        },
+        "conditionType": {
+          "type": "string",
+          "enum": ["PRICE_ABOVE", "PRICE_BELOW", "PCT_CHANGE_UP", "PCT_CHANGE_DOWN", "RSI_OVERBOUGHT", "RSI_OVERSOLD"],
+          "description": "Alert trigger rule."
+        },
+        "targetValue": {
+          "type": "number",
+          "description": "Threshold price, percentage move, or RSI value."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "TRIGGERED", "PAUSED"],
+          "description": "Lifecycle state of the alert."
+        },
+        "triggeredPrice": {
+          "type": "number",
+          "description": "Optional observed price when alert fired."
+        },
+        "triggeredAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when alert fired."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional user note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["userId", "symbol", "displayName", "conditionType", "targetValue", "status", "createdAt", "updatedAt"]
+    },
+    "PortfolioHolding": {
+      "title": "PortfolioHolding",
+      "description": "User-held NSE equity position with quantity and optional average buy price (max 25 holdings).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Yahoo/NSE ticker symbol."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Human-readable company name."
+        },
+        "sector": {
+          "type": "string",
+          "description": "NSE sector classification."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Number of shares held (> 0)."
+        },
+        "avgBuyPrice": {
+          "type": "number",
+          "description": "Average purchase price in INR (>= 0; 0 means unspecified)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["userId", "symbol", "displayName", "sector", "quantity", "avgBuyPrice", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/watchlist/{symbolId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "Per-user NSE watchlist stocks."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/StockAlert" },
+      "description": "Per-user price and RSI alerts."
+    },
+    "/users/{userId}/holdings/{symbolId}": {
+      "schema": { "$ref": "#/entities/PortfolioHolding" },
+      "description": "Per-user NSE portfolio holdings (max 25)."
+    }
+  }
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyMarketScene</string>
+    <string name="nav_market">Market</string>
+    <string name="nav_watchlist">Watchlist</string>
+    <string name="nav_portfolio">Portfolio</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_fno">F&amp;O</string>
+    <string name="sign_in_title">NSE India Market Intelligence</string>
+    <string name="sign_in_subtitle">Live Nifty 50 &amp; NSE equities, technical charts, quantitative trend forecasts, alerts, and portfolio tracking.</string>
+    <string name="sign_in_google_cta">Sign in with Google</string>
+    <string name="settings_menu_title">Terminal Settings</string>
+    <string name="settings_more_desc">Settings and theme options</string>
+    <string name="settings_dark_theme">Dark Terminal Theme</string>
+    <string name="settings_show_fno">Show F&amp;O Activities</string>
+    <string name="settings_refresh_feeds">Refresh Live Feeds</string>
+    <string name="settings_sign_out">Sign Out</string>
+</resources>
